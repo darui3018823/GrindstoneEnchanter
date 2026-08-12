@@ -1,5 +1,10 @@
 paper-*.jar
 plugins/*.jar
+.paper/
+libraries/
+bukkit.yml
+commands.yml
+spigot.yml
 eula.txt
 logs/
 world/
