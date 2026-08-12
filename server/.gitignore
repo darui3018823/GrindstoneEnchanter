@@ -1,0 +1,15 @@
+paper-*.jar
+plugins/*.jar
+eula.txt
+logs/
+world/
+world_nether/
+world_the_end/
+cache/
+config/
+banned-ips.json
+banned-players.json
+ops.json
+usercache.json
+whitelist.json
+server.properties
