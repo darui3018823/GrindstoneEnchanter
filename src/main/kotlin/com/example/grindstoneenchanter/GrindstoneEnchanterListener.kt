@@ -33,6 +33,14 @@ class GrindstoneEnchanterListener(
         val upper = inventory.getItem(UPPER_SLOT)
         val lower = inventory.getItem(LOWER_SLOT)
 
+        if (upper != null || lower != null) {
+            val enchantmentCount = upper?.getItemMeta()?.getEnchants()?.size ?: 0
+            plugin.logger.info(
+                "Grindstone prepare: upper=${upper?.getType()}, " +
+                    "lower=${lower?.getType()}, upperEnchantments=$enchantmentCount",
+            )
+        }
+
         if (upper == null || upper.getType() == Material.AIR ||
             lower == null || lower.getType() != Material.BOOK
         ) {
