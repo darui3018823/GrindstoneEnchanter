@@ -1,5 +1,5 @@
 paper-*.jar
-plugins/*.jar
+plugins/
 .paper/
 libraries/
 bukkit.yml
