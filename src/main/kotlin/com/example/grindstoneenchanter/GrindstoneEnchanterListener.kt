@@ -101,6 +101,7 @@ class GrindstoneEnchanterListener(
 
         if (taken) {
             consumeInputsAndClearResult(inventory, upper, lower)
+            player.playSound(player.location, org.bukkit.Sound.BLOCK_GRINDSTONE_USE, 1.0f, 1.0f)
         }
     }
 
