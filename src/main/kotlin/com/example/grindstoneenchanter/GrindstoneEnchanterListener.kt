@@ -33,14 +33,6 @@ class GrindstoneEnchanterListener(
         val upper = inventory.getItem(UPPER_SLOT)
         val lower = inventory.getItem(LOWER_SLOT)
 
-        if (upper != null || lower != null) {
-            val enchantmentCount = upper?.getItemMeta()?.getEnchants()?.size ?: 0
-            plugin.logger.info(
-                "Grindstone prepare: upper=${upper?.getType()}, " +
-                    "lower=${lower?.getType()}, upperEnchantments=$enchantmentCount",
-            )
-        }
-
         if (upper == null || upper.getType() == Material.AIR ||
             lower == null || lower.getType() != Material.BOOK
         ) {
@@ -58,9 +50,17 @@ class GrindstoneEnchanterListener(
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onInventoryClick(event: InventoryClickEvent) {
-        if (event.rawSlot != RESULT_SLOT ||
-            event.view.getTopInventory().getType() != InventoryType.GRINDSTONE
-        ) {
+        if (event.view.getTopInventory().getType() != InventoryType.GRINDSTONE) {
+            return
+        }
+
+        val inventory = event.view.getTopInventory() as? GrindstoneInventory ?: return
+
+        if (handleBookInputClick(event, inventory)) {
+            return
+        }
+
+        if (event.rawSlot != RESULT_SLOT) {
             return
         }
 
@@ -74,7 +74,6 @@ class GrindstoneEnchanterListener(
         event.isCancelled = true
 
         val player = event.whoClicked as? Player ?: return
-        val inventory = event.view.getTopInventory() as? GrindstoneInventory ?: return
         val upper = inventory.getItem(UPPER_SLOT) ?: return
         val lower = inventory.getItem(LOWER_SLOT) ?: return
         val expectedResult = createGeneratedBook(upper) ?: return
@@ -103,6 +102,70 @@ class GrindstoneEnchanterListener(
         if (taken) {
             consumeInputsAndClearResult(inventory, upper, lower)
         }
+    }
+
+    private fun handleBookInputClick(
+        event: InventoryClickEvent,
+        inventory: GrindstoneInventory,
+    ): Boolean {
+        val lower = inventory.getItem(LOWER_SLOT)
+        val lowerIsEmpty = lower == null || lower.getType() == Material.AIR
+        val cursor = event.cursor
+
+        if (event.rawSlot == LOWER_SLOT) {
+            if (cursor.getType() == Material.BOOK && lowerIsEmpty) {
+                val amountToPlace = if (event.click == ClickType.RIGHT) 1 else cursor.getAmount()
+                val placed = cursor.clone()
+                placed.setAmount(amountToPlace)
+                inventory.setItem(LOWER_SLOT, placed)
+                takeFromCursor(event, amountToPlace)
+                refreshResult(inventory)
+                event.isCancelled = true
+                return true
+            }
+
+            if (cursor.getType() == Material.AIR && lower?.getType() == Material.BOOK) {
+                event.setCursor(lower.clone())
+                inventory.setItem(LOWER_SLOT, null)
+                refreshResult(inventory)
+                event.isCancelled = true
+                return true
+            }
+        }
+
+        if (event.rawSlot >= event.view.getTopInventory().getSize() &&
+            event.action == InventoryAction.MOVE_TO_OTHER_INVENTORY &&
+            event.currentItem?.getType() == Material.BOOK &&
+            lowerIsEmpty
+        ) {
+            inventory.setItem(LOWER_SLOT, event.currentItem?.clone())
+            event.setCurrentItem(null)
+            refreshResult(inventory)
+            event.isCancelled = true
+            return true
+        }
+
+        return false
+    }
+
+    private fun takeFromCursor(event: InventoryClickEvent, amount: Int) {
+        val remaining = event.cursor.clone()
+        remaining.setAmount(remaining.getAmount() - amount)
+        event.setCursor(if (remaining.getAmount() > 0) remaining else ItemStack(Material.AIR))
+    }
+
+    private fun refreshResult(inventory: GrindstoneInventory) {
+        val upper = inventory.getItem(UPPER_SLOT)
+        val lower = inventory.getItem(LOWER_SLOT)
+        val result = if (
+            upper != null && upper.getType() != Material.AIR &&
+            lower != null && lower.getType() == Material.BOOK
+        ) {
+            createGeneratedBook(upper)
+        } else {
+            null
+        }
+        inventory.setResult(result)
     }
 
     private fun createGeneratedBook(source: ItemStack): ItemStack? {
