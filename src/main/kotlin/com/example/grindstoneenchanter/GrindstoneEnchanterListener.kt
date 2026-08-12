@@ -29,17 +29,23 @@ class GrindstoneEnchanterListener(
 
     @EventHandler
     fun onPrepareGrindstone(event: PrepareGrindstoneEvent) {
-        val upper = event.inventory.getUpperItem()
-        val lower = event.inventory.getLowerItem()
+        val inventory = event.inventory
+        val upper = inventory.getItem(UPPER_SLOT)
+        val lower = inventory.getItem(LOWER_SLOT)
 
         if (upper == null || upper.getType() == Material.AIR ||
             lower == null || lower.getType() != Material.BOOK
         ) {
             event.result = null
+            inventory.setItem(RESULT_SLOT, null)
             return
         }
 
-        event.result = createGeneratedBook(upper)
+        val generatedBook = createGeneratedBook(upper)
+        event.result = generatedBook
+        // Keep the inventory result in sync as well. Paper exposes this slot
+        // through both PrepareResultEvent#setResult and GrindstoneInventory.
+        inventory.setItem(RESULT_SLOT, generatedBook)
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -61,8 +67,8 @@ class GrindstoneEnchanterListener(
 
         val player = event.whoClicked as? Player ?: return
         val inventory = event.view.getTopInventory() as? GrindstoneInventory ?: return
-        val upper = inventory.getUpperItem() ?: return
-        val lower = inventory.getLowerItem() ?: return
+        val upper = inventory.getItem(UPPER_SLOT) ?: return
+        val lower = inventory.getItem(LOWER_SLOT) ?: return
         val expectedResult = createGeneratedBook(upper) ?: return
 
         if (lower.getType() != Material.BOOK || !result.isSimilar(expectedResult)) {
