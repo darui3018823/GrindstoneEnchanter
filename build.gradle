@@ -6,6 +6,11 @@ plugins {
 // Each jar carries the Minecraft version it was built for, e.g. 2.0.0+mc26.3.
 version = "${project.version}+mc${project.minecraft_version}"
 
+// Code that differs between Minecraft versions lives in src/mc<major>_<minor>/kotlin.
+// 26.4 added Slot.Section to the Slot constructor, for example.
+def minecraftLine = project.minecraft_version.split('\\.').take(2).join('_')
+sourceSets.main.kotlin.srcDir("src/mc${minecraftLine}/kotlin")
+
 loom {
 	mods {
 		"grindstoneenchanter" {

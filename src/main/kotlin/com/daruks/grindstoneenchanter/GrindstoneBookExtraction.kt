@@ -76,24 +76,14 @@ object GrindstoneBookExtraction {
 }
 
 /** Lower input slot that also accepts plain books (vanilla only takes damageable or enchanted items). */
-class BookInputSlot(private val delegate: Slot) :
-    Slot(delegate.container, delegate.containerSlot, delegate.x, delegate.y) {
-    init {
-        index = delegate.index
-    }
-
+class BookInputSlot(delegate: Slot) : WrappedSlot(delegate) {
     override fun mayPlace(stack: ItemStack): Boolean = stack.`is`(Items.BOOK) || delegate.mayPlace(stack)
 }
 
 /** Result slot that hands out our enchanted book, and otherwise behaves like vanilla. */
-class BookResultSlot(private val delegate: Slot, val inputs: Container) :
-    Slot(delegate.container, delegate.containerSlot, delegate.x, delegate.y) {
+class BookResultSlot(delegate: Slot, val inputs: Container) : WrappedSlot(delegate) {
     /** True while the result was made by this mod rather than by vanilla. */
     var generated = false
-
-    init {
-        index = delegate.index
-    }
 
     override fun mayPlace(stack: ItemStack): Boolean = false
 

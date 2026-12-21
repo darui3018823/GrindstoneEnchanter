@@ -32,7 +32,9 @@ $env:JAVA_HOME = $env:JAVA25_HOME
 
 ### 既定を26.4.1へ移すとき
 
-26.3対応が要らなくなったら、`gradle.properties`の`minecraft_version`を`26.4.1`、`minecraft_dependency`を`~26.4`にし、`.github/workflows/build.yml`から26.3の行を消してください。
+26.3対応が要らなくなったら、`gradle.properties`の`minecraft_version`を`26.4.1`、`minecraft_dependency`を`~26.4`にし、`.github/workflows/build.yml`から26.3の行を消してください。`src/mc26_3`も不要になります。
+
+Minecraftの版でAPIが違う部分は`src/mc26_3/kotlin`と`src/mc26_4/kotlin`に分けています（26.4で`Slot`のコンストラクタに`Slot.Section`が増えたため）。ビルド時に`minecraft_version`に合う方だけが使われます。
 
 ## Paper版について
 
