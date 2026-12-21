@@ -1,6 +1,19 @@
 .gradle/
 build/
 out/
+classes/
 .idea/
 *.iml
+*.ipr
+*.iws
+.settings/
+.vscode/
+bin/
+.classpath
+.project
+*.DS_Store
 local.properties
+# fabric
+run/
+hs_err_*.log
+replay_*.log

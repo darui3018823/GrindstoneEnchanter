@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "com.daruks.grindstoneenchanter.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "GrindstoneMenuMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
