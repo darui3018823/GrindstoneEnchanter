@@ -1,0 +1,59 @@
+# Publishes a GitHub Release when a tag like v26.4.1.0 is pushed.
+# Builds the jar for every supported Minecraft version and attaches them all.
+# The tag must equal "v" + the version of the newest Minecraft build (see CLAUDE.md).
+
+name: release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+      - name: validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+      - name: setup jdk
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+      # Keep this list in step with the matrix in build.yml. The newest version goes last.
+      # Clean between versions because version-specific sources live in src/mc<major>_<minor>/kotlin.
+      - name: build for Minecraft 26.3
+        run: |
+          mkdir -p release-libs
+          ./gradlew clean build \
+            -Pminecraft_version=26.3 \
+            -Pminecraft_dependency=~26.3
+          cp build/libs/grindstone-enchanter-*.jar release-libs/
+      - name: build for Minecraft 26.4.1
+        run: |
+          ./gradlew clean build \
+            -Pminecraft_version=26.4.1 \
+            -Pminecraft_dependency=~26.4
+          cp build/libs/grindstone-enchanter-*.jar release-libs/
+      - name: check the tag matches the newest jar
+        run: |
+          expected="release-libs/grindstone-enchanter-${GITHUB_REF_NAME#v}.jar"
+          if [ ! -f "$expected" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match a built jar ($expected)."
+            ls release-libs
+            exit 1
+          fi
+      - name: publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          jars=$(ls release-libs/grindstone-enchanter-*.jar | grep -v -- '-sources\.jar$')
+          echo "$jars"
+          gh release create "$GITHUB_REF_NAME" $jars \
+            --title "Grindstone Enchanter $GITHUB_REF_NAME" \
+            --generate-notes

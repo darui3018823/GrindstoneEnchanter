@@ -28,11 +28,11 @@ $env:JAVA_HOME = $env:JAVA25_HOME
 ./gradlew.bat build -Pminecraft_version=26.4.1 -Pminecraft_dependency='~26.4'
 ```
 
-生成物は`build/libs/grindstone-enchanter-2.0.0+mc26.3.jar`のように、対象のMinecraftの版が付いた名前になります。サーバーの`mods`フォルダへ、Fabric Language Kotlinと一緒に入れてください。
+生成物は`build/libs/grindstone-enchanter-26.3.0.0.jar`のように、`{MCMajor}.{MCMinor}.{MCPatch}.{BuildNum}`形式のバージョンが付いた名前になります（規則は`CLAUDE.md`参照）。サーバーの`mods`フォルダへ、Fabric Language Kotlinと一緒に入れてください。
 
 ### 既定を26.4.1へ移すとき
 
-26.3対応が要らなくなったら、`gradle.properties`の`minecraft_version`を`26.4.1`、`minecraft_dependency`を`~26.4`にし、`.github/workflows/build.yml`から26.3の行を消してください。`src/mc26_3`も不要になります。
+26.3対応が要らなくなったら、`gradle.properties`の`minecraft_version`を`26.4.1`、`minecraft_dependency`を`~26.4`にし、`.github/workflows/build.yml`と`.github/workflows/release.yml`から26.3の行を消してください。`src/mc26_3`も不要になります。
 
 Minecraftの版でAPIが違う部分は`src/mc26_3/kotlin`と`src/mc26_4/kotlin`に分けています（26.4で`Slot`のコンストラクタに`Slot.Section`が増えたため）。ビルド時に`minecraft_version`に合う方だけが使われます。
 

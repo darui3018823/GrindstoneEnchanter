@@ -3,8 +3,16 @@ plugins {
 	id 'org.jetbrains.kotlin.jvm' version '2.5.0'
 }
 
-// Each jar carries the Minecraft version it was built for, e.g. 2.0.0+mc26.3.
-version = "${project.version}+mc${project.minecraft_version}"
+// Version = {MinecraftMajor}.{MinecraftMinor}.{MinecraftPatch}.{BuildNum} (see CLAUDE.md).
+// A Minecraft version without a patch number gets 0, so 26.3 builds as 26.3.0.<build>.
+def minecraftParts = project.minecraft_version.split('\\.').toList()
+if (minecraftParts.size() > 3 || !minecraftParts.every { it.isInteger() }) {
+	throw new GradleException("minecraft_version must be a release like 26.4.1, got ${project.minecraft_version}")
+}
+while (minecraftParts.size() < 3) {
+	minecraftParts << '0'
+}
+version = "${minecraftParts.join('.')}.${project.build_number}"
 
 // Code that differs between Minecraft versions lives in src/mc<major>_<minor>/kotlin.
 // 26.4 added Slot.Section to the Slot constructor, for example.
