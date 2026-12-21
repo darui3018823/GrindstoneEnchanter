@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "grindstoneenchanter",
+  "version": "${version}",
+  "name": "Grindstone Enchanter",
+  "description": "Put an enchanted item and a book in a grindstone to move all of the item's enchantments onto an enchanted book. Server-side: vanilla clients can use it.",
+  "authors": [
+    "darui3018823"
+  ],
+  "contact": {
+    "sources": "https://github.com/darui3018823/GrindstoneEnchanter"
+  },
+  "license": "BSD-2-Clause",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      {
+        "adapter": "kotlin",
+        "value": "com.daruks.grindstoneenchanter.GrindstoneEnchanter"
+      }
+    ]
+  },
+  "mixins": [
+    "grindstoneenchanter.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "${minecraft_dependency}",
+    "java": ">=25",
+    "fabric-language-kotlin": ">=${fabric_language_kotlin_version}"
+  }
+}
