@@ -1,0 +1,45 @@
+# Automatically build the project and run any configured tests for every push
+# and submitted pull request. This can help catch issues that only occur on
+# certain platforms or Java versions, and provides a first line of defence
+# against bad commits.
+#
+# The mod is built for every supported Minecraft version. The first entry
+# matches the defaults in gradle.properties; the others override them with -P.
+
+name: build
+on: [pull_request, push]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - minecraft: '26.3'
+            minecraft_dependency: '~26.3'
+          - minecraft: '26.4.1'
+            minecraft_dependency: '~26.4'
+    name: build (Minecraft ${{ matrix.minecraft }})
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+      - name: validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+      - name: setup jdk
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: build
+        run: >-
+          ./gradlew build
+          -Pminecraft_version=${{ matrix.minecraft }}
+          -Pminecraft_dependency=${{ matrix.minecraft_dependency }}
+      - name: capture build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: Artifacts-mc${{ matrix.minecraft }}
+          path: build/libs/
