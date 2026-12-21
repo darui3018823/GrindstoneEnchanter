@@ -1,0 +1,71 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	id 'org.jetbrains.kotlin.jvm' version '2.5.0'
+}
+
+// Each jar carries the Minecraft version it was built for, e.g. 2.0.0+mc26.3.
+version = "${project.version}+mc${project.minecraft_version}"
+
+loom {
+	mods {
+		"grindstoneenchanter" {
+			sourceSet sourceSets.main
+		}
+	}
+}
+
+dependencies {
+	// To change the versions see the gradle.properties file
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc:fabric-language-kotlin:${project.fabric_language_kotlin_version}"
+}
+
+kotlin {
+	jvmToolchain(25)
+}
+
+processResources {
+	def version = project.version
+	def minecraftDependency = project.minecraft_dependency
+	def loaderVersion = project.loader_version
+	def kotlinVersion = project.fabric_language_kotlin_version.split('\\+')[0]
+	inputs.property "version", version
+	inputs.property "minecraftDependency", minecraftDependency
+	inputs.property "loaderVersion", loaderVersion
+	inputs.property "kotlinVersion", kotlinVersion
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version,
+			"minecraft_dependency": minecraftDependency,
+			"loader_version": loaderVersion,
+			"fabric_language_kotlin_version": kotlinVersion
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+}
+
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile).configureEach {
+	compilerOptions {
+		jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_25
+	}
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	def projectName = project.name
+	inputs.property "projectName", projectName
+
+	from("LICENSE") {
+		rename { "${it}_$projectName"}
+	}
+}

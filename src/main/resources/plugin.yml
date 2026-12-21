@@ -1,7 +1,0 @@
-name: GrindstoneEnchanter
-version: '${version}'
-main: com.example.grindstoneenchanter.GrindstoneEnchanterPlugin
-api-version: '26.2'
-description: Converts enchantments from an item into an enchanted book using a grindstone.
-authors:
-  - daruks
