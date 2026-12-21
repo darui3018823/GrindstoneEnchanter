@@ -1,6 +1,6 @@
 # GrindstoneEnchanter
 
-Paper 26.2向けのKotlinプラグインです。
+Minecraft Java Edition 26.3 / 26.4.1向けのFabric Mod（Kotlin）です。サーバー側だけに入れれば動き、クライアントはバニラのままで使えます。シングルプレイでもクライアントに入れれば動きます。
 
 砥石の上スロットにエンチャント済みアイテム、下スロットに通常の本（`BOOK`）を置くと、結果スロットにエンチャント本を表示します。結果を取り出すと、次の処理を行います。
 
@@ -8,17 +8,32 @@ Paper 26.2向けのKotlinプラグインです。
 - 下スロットの本を1冊消費
 - 取り出したエンチャント本をプレイヤーへ渡す
 
-## ビルド
+バニラの砥石と違い、経験値は出ません。それ以外の組み合わせ（修理や単体の研磨）はバニラどおりに動きます。
 
-Paper 26.2のサーバー実行にはJava 25以上が必要です。このプラグインのクラスファイルはJava 21向けに生成します。
+## 必要なもの
+
+- Fabric Loader 0.20.1以上
+- Fabric Language Kotlin 1.14.4以上
+- Java 25
+
+Fabric APIは使っていません。
+
+## ビルド
 
 ```powershell
 $env:JAVA_HOME = $env:JAVA25_HOME
+# Minecraft 26.3（gradle.propertiesの既定）
 ./gradlew.bat build
+# Minecraft 26.4.1
+./gradlew.bat build -Pminecraft_version=26.4.1 -Pminecraft_dependency='~26.4'
 ```
 
-生成物は`build/libs/GrindstoneEnchanter-1.0.0.jar`です。Paperサーバーの`plugins`フォルダへコピーして使用してください。
+生成物は`build/libs/grindstone-enchanter-2.0.0+mc26.3.jar`のように、対象のMinecraftの版が付いた名前になります。サーバーの`mods`フォルダへ、Fabric Language Kotlinと一緒に入れてください。
 
-## Paper Server
+### 既定を26.4.1へ移すとき
 
-`server`フォルダにPaper 26.2 Build 112と、このプラグインを配置済みです。Minecraft EULA確認済みの`eula=true`を設定しています。PowerShellで`server/start.ps1`を実行して起動してください。起動時に最新ビルド済みプラグインを`server/plugins`へコピーします。
+26.3対応が要らなくなったら、`gradle.properties`の`minecraft_version`を`26.4.1`、`minecraft_dependency`を`~26.4`にし、`.github/workflows/build.yml`から26.3の行を消してください。
+
+## Paper版について
+
+1.x系はPaper 26.2向けのプラグインでした。2.0.0からFabric Modとして書き直したため、Paper版のコードは削除しています。必要な場合はコミット`2312aa5`以前の履歴から取り出せます。
