@@ -1,7 +1,6 @@
 package com.daruks.grindstoneenchanter
 
 import net.minecraft.ChatFormatting
-import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
@@ -19,7 +18,6 @@ import net.minecraft.world.inventory.MenuType
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
-import net.minecraft.world.item.component.ItemLore
 import net.minecraft.world.item.enchantment.Enchantment
 import net.minecraft.world.item.enchantment.EnchantmentInstance
 
@@ -133,13 +131,6 @@ class ExtractionMenu private constructor(
         return icon(item, Component.literal(name), status)
     }
 
-    private fun icon(item: Item, name: Component, vararg lore: Component): ItemStack {
-        val stack = ItemStack(item)
-        stack.set(DataComponents.CUSTOM_NAME, name.copy().withStyle { it.withItalic(false) })
-        stack.set(DataComponents.LORE, ItemLore(lore.map { line -> line.copy().withStyle { it.withItalic(false) } }))
-        return stack
-    }
-
     /** Server-side text, because vanilla clients do not have this mod's language files. */
     private enum class Text(
         val title: String,
@@ -207,7 +198,7 @@ class ExtractionMenu private constructor(
             )
             val choiceRows = (choices.coerceAtMost(MAX_CHOICES) + COLUMNS - 1) / COLUMNS
             val buttons = SimpleContainer((choiceRows + 1) * COLUMNS)
-            val text = if (player.clientInformation().language().startsWith("ja")) Text.JAPANESE else Text.ENGLISH
+            val text = if (usesJapanese(player)) Text.JAPANESE else Text.ENGLISH
 
             val opened = player.openMenu(
                 SimpleMenuProvider(
