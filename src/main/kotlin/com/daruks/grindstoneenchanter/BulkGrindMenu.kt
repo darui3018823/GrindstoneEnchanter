@@ -6,7 +6,6 @@ import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
-import net.minecraft.tags.EnchantmentTags
 import net.minecraft.util.Prediction
 import net.minecraft.world.CompoundContainer
 import net.minecraft.world.SimpleContainer
@@ -25,10 +24,8 @@ import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.component.CustomData
-import net.minecraft.world.item.enchantment.EnchantmentHelper
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.Vec3
-import kotlin.math.ceil
 
 /**
  * A chest screen, so vanilla clients can show it, for grinding many enchanted items at once.
@@ -149,8 +146,8 @@ class BulkGrindMenu private constructor(
                 continue
             }
 
-            val base = baseExperience(stack)
-            experience += base + level.random.nextInt(base)
+            val base = GrindRules.baseExperience(stack)
+            experience += GrindRules.rollExperience(base, level.random)
             inputs.setItem(index, ItemStack.EMPTY)
             results += ground
         }
@@ -188,10 +185,10 @@ class BulkGrindMenu private constructor(
         val groups = mutableListOf<MutableList<Int>>()
         for (index in FIRST_PLAYER_SLOT until slots.size) {
             val stack = slots[index].item
-            if (isLocked(index) || !isCombinable(stack)) {
+            if (isLocked(index) || !GrindRules.isCombinable(stack)) {
                 continue
             }
-            val group = groups.find { isSameKind(slots[it.first()].item, stack) }
+            val group = groups.find { GrindRules.isSameKind(slots[it.first()].item, stack) }
             if (group != null) group += index else groups += mutableListOf(index)
         }
 
@@ -199,13 +196,13 @@ class BulkGrindMenu private constructor(
         val sources = groups.flatten()
         val results = mutableListOf<ItemStack>()
         for (group in groups) {
-            group.sortByDescending { remaining(slots[it].item) }
+            group.sortByDescending { GrindRules.remaining(slots[it].item) }
             while (group.isNotEmpty()) {
                 var stack = slots[group.removeFirst()].item.copy()
                 while (stack.isDamaged && group.isNotEmpty()) {
                     // The largest one that fits wastes the least durability. If none fits, the smallest does.
-                    val room = stack.damageValue - stack.maxDamage * REPAIR_BONUS_PERCENT / 100
-                    val other = group.firstOrNull { remaining(slots[it].item) <= room } ?: group.last()
+                    val room = GrindRules.room(stack)
+                    val other = group.firstOrNull { GrindRules.remaining(slots[it].item) <= room } ?: group.last()
                     upper.set(stack)
                     lower.set(slots[other].item.copy())
                     val combined = result.item.copy()
@@ -228,12 +225,12 @@ class BulkGrindMenu private constructor(
 
     private fun refresh(player: Player) {
         val stacks = (0 until INPUTS).map(inputs::getItem).filter(::isGrindable)
-        val bases = stacks.map(::baseExperience)
+        val bases = stacks.map(GrindRules::baseExperience)
         val status = if (stacks.isEmpty()) {
             Component.literal(text.empty).withStyle(ChatFormatting.GRAY)
         } else {
             // Vanilla gives base + random(0 until base) for each item.
-            Component.literal(text.summary(stacks.size, bases.sum(), bases.sumOf { it * 2 - 1 }))
+            Component.literal(text.summary(stacks.size, bases.sum(), bases.sumOf(GrindRules::maxExperience)))
                 .withStyle(ChatFormatting.GREEN)
         }
         buttons.setItem(ADD_BOOKS, icon(Items.ENCHANTED_BOOK, Component.literal(text.addBooks)))
@@ -335,7 +332,6 @@ class BulkGrindMenu private constructor(
         private const val LOCK_MASK = (1L shl LOCK_BITS) - 1
 
         private const val GRINDSTONE_USED_EVENT = 1042
-        private const val REPAIR_BONUS_PERCENT = 5
 
         @JvmStatic
         fun open(player: ServerPlayer, pos: BlockPos) {
@@ -372,28 +368,6 @@ class BulkGrindMenu private constructor(
         )
 
         /** Items that only carry curses give no experience, so they are not accepted. */
-        fun isGrindable(stack: ItemStack): Boolean = baseExperience(stack) > 0
-
-        private fun isCombinable(stack: ItemStack): Boolean =
-            stack.isDamaged && !stack.isEnchanted && !stack.has(DataComponents.CUSTOM_NAME)
-
-        private fun remaining(stack: ItemStack): Int = stack.maxDamage - stack.damageValue
-
-        /** Everything but wear must match, so for example differently dyed armor is not combined. */
-        private fun isSameKind(first: ItemStack, second: ItemStack): Boolean =
-            ItemStack.isSameItemSameComponents(withoutWear(first), withoutWear(second))
-
-        private fun withoutWear(stack: ItemStack): ItemStack = stack.copy().also {
-            it.remove(DataComponents.DAMAGE)
-            it.remove(DataComponents.REPAIR_COST)
-        }
-
-        /** Half of the summed enchantment costs, rounded up, exactly as the vanilla grindstone does. */
-        private fun baseExperience(stack: ItemStack): Int {
-            val cost = EnchantmentHelper.getEnchantmentsForCrafting(stack).entrySet()
-                .filterNot { it.key.`is`(EnchantmentTags.CURSE) }
-                .sumOf { it.key.value().getMinCost(it.intValue) }
-            return if (cost > 0) ceil(cost / 2.0).toInt() else 0
-        }
+        fun isGrindable(stack: ItemStack): Boolean = GrindRules.baseExperience(stack) > 0
     }
 }
