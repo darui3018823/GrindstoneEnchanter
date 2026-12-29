@@ -164,19 +164,22 @@ class BulkGrindMenu private constructor(
     }
 
     private fun combine(player: Player) {
-        val changes = planCombining(player)
-        if (changes.isEmpty()) {
+        val plan = planCombining(player)
+        if (plan.results.isEmpty()) {
             return
         }
-        changes.forEach { (index, stack) -> slots[index].set(stack) }
+        plan.sources.forEach { slots[it].set(ItemStack.EMPTY) }
+        // Fill the gaps from the top left, so the results end up side by side. The hotbar comes last.
+        val free = (FIRST_PLAYER_SLOT until slots.size).filter { !isLocked(it) && !slots[it].hasItem() }
+        plan.results.zip(free).forEach { (stack, index) -> slots[index].set(stack) }
         level.levelEvent(GRINDSTONE_USED_EVENT, pos, 0)
     }
 
     /**
      * Repairs damaged items of the same kind with each other, as the vanilla grindstone does, until at most one
-     * of each kind is still damaged. Returns the new content of every inventory slot that changes.
+     * of each kind is still damaged. Changes nothing yet.
      */
-    private fun planCombining(player: Player): Map<Int, ItemStack> {
+    private fun planCombining(player: Player): Combining {
         val grindstone = GrindstoneMenu(0, player.inventory, ContainerLevelAccess.NULL)
         val upper = grindstone.getSlot(GrindstoneBookExtraction.UPPER_SLOT)
         val lower = grindstone.getSlot(GrindstoneBookExtraction.LOWER_SLOT)
@@ -192,12 +195,13 @@ class BulkGrindMenu private constructor(
             if (group != null) group += index else groups += mutableListOf(index)
         }
 
-        val changes = mutableMapOf<Int, ItemStack>()
+        groups.removeIf { it.size < 2 }
+        val sources = groups.flatten()
+        val results = mutableListOf<ItemStack>()
         for (group in groups) {
             group.sortByDescending { remaining(slots[it].item) }
-            while (group.size > 1) {
-                val target = group.removeFirst()
-                var stack = slots[target].item.copy()
+            while (group.isNotEmpty()) {
+                var stack = slots[group.removeFirst()].item.copy()
                 while (stack.isDamaged && group.isNotEmpty()) {
                     // The largest one that fits wastes the least durability. If none fits, the smallest does.
                     val room = stack.damageValue - stack.maxDamage * REPAIR_BONUS_PERCENT / 100
@@ -212,13 +216,15 @@ class BulkGrindMenu private constructor(
                     }
                     group.remove(other)
                     stack = combined
-                    changes[other] = ItemStack.EMPTY
-                    changes[target] = stack
                 }
+                results += stack
             }
         }
-        return changes
+        return Combining(sources, results)
     }
+
+    /** The inventory slots that are used up and what comes out of them. There are never more results than slots. */
+    private class Combining(val sources: List<Int>, val results: List<ItemStack>)
 
     private fun refresh(player: Player) {
         val stacks = (0 until INPUTS).map(inputs::getItem).filter(::isGrindable)
@@ -236,11 +242,11 @@ class BulkGrindMenu private constructor(
         val grind = icon(Items.GRINDSTONE, Component.literal(text.grind), status)
         CustomData.update(DataComponents.CUSTOM_DATA, grind) { it.putBoolean(SCREEN_MARKER, true) }
         buttons.setItem(GRIND, grind)
-        val changes = planCombining(player)
-        val combineStatus = if (changes.isEmpty()) {
+        val plan = planCombining(player)
+        val combineStatus = if (plan.results.isEmpty()) {
             Component.literal(text.nothingToCombine).withStyle(ChatFormatting.GRAY)
         } else {
-            Component.literal(text.combineSummary(changes.size, changes.values.count { !it.isEmpty }))
+            Component.literal(text.combineSummary(plan.sources.size, plan.results.size))
                 .withStyle(ChatFormatting.GREEN)
         }
         val combineNote = Component.literal(text.combineNote).withStyle(ChatFormatting.GRAY)
