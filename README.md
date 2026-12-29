@@ -32,6 +32,8 @@ Minecraft Java Edition 26.3 / 26.4.1向けのFabric Mod（Kotlin）です。サ�
 
 経験値は1個ずつ砥石にかけたときと同じ計算で、まとめて出ます。エンチャント本は普通の本に、アイテムは呪い以外のエンチャントが外れてインベントリへ戻ります。呪いしか付いていないものは入れられません。画面を閉じると、入れたままのものは戻ります。
 
+金床のボタンを押すと、手持ちの傷んだ道具や防具を、同じ種類どうしでまとめて統合します。耐久値はバニラの砥石と同じ計算（合計+最大値の5%）で、種類ごとに傷んだものは最大1個になります。エンチャント付き・名前付き・無傷のものは対象外です。ホットバーのものも統合されます。
+
 それ以外の組み合わせ（修理や単体の研磨）はバニラどおりに動きます。
 
 ## 必要なもの
@@ -52,7 +54,7 @@ $env:JAVA_HOME = $env:JAVA25_HOME
 ./gradlew.bat build -Pminecraft_version=26.4.1 -Pminecraft_dependency='~26.4'
 ```
 
-生成物は`build/libs/grindstone-enchanter-26.3.0.5.jar`のように、`{MCMajor}.{MCMinor}.{MCPatch}.{BuildNum}`形式のバージョンが付いた名前になります（規則は`CLAUDE.md`参照）。サーバーの`mods`フォルダへ、Fabric Language Kotlinと一緒に入れてください。
+生成物は`build/libs/grindstone-enchanter-26.3.0.6.jar`のように、`{MCMajor}.{MCMinor}.{MCPatch}.{BuildNum}`形式のバージョンが付いた名前になります（規則は`CLAUDE.md`参照）。サーバーの`mods`フォルダへ、Fabric Language Kotlinと一緒に入れてください。
 
 ### 既定を26.4.1へ移すとき
 

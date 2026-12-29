@@ -2,6 +2,7 @@ package com.daruks.grindstoneenchanter
 
 import net.minecraft.ChatFormatting
 import net.minecraft.core.BlockPos
+import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
@@ -49,7 +50,7 @@ class BulkGrindMenu private constructor(
         for (index in INPUTS until INPUTS + COLUMNS) {
             slots[index] = ButtonSlot(slots[index])
         }
-        refresh()
+        refresh(inventory.player)
     }
 
     override fun clicked(slot: Int, button: Int, input: ContainerInput, player: Player) {
@@ -61,6 +62,7 @@ class BulkGrindMenu private constructor(
                 ADD_BOWS -> addAll(player, Items.BOW)
                 ADD_FISHING_RODS -> addAll(player, Items.FISHING_ROD)
                 GRIND -> grind(player)
+                COMBINE -> combine(player)
                 CLOSE -> GrindstoneBookExtraction.afterCurrentPacket(player) {
                     if (player.containerMenu === this) {
                         player.closeContainer()
@@ -68,7 +70,7 @@ class BulkGrindMenu private constructor(
                 }
             }
         }
-        refresh()
+        refresh(player)
     }
 
     override fun quickMoveStack(player: Player, slot: Int): ItemStack {
@@ -142,7 +144,64 @@ class BulkGrindMenu private constructor(
         level.levelEvent(GRINDSTONE_USED_EVENT, pos, 0)
     }
 
-    private fun refresh() {
+    private fun combine(player: Player) {
+        val changes = planCombining(player)
+        if (changes.isEmpty()) {
+            return
+        }
+        changes.forEach { (index, stack) -> slots[index].set(stack) }
+        level.levelEvent(GRINDSTONE_USED_EVENT, pos, 0)
+    }
+
+    /**
+     * Repairs damaged items of the same kind with each other, as the vanilla grindstone does, until at most one
+     * of each kind is still damaged. Returns the new content of every inventory slot that changes.
+     */
+    private fun planCombining(player: Player): Map<Int, ItemStack> {
+        val grindstone = GrindstoneMenu(0, player.inventory, ContainerLevelAccess.NULL)
+        val upper = grindstone.getSlot(GrindstoneBookExtraction.UPPER_SLOT)
+        val lower = grindstone.getSlot(GrindstoneBookExtraction.LOWER_SLOT)
+        val result = grindstone.getSlot(GrindstoneBookExtraction.RESULT_SLOT)
+
+        val groups = mutableListOf<MutableList<Int>>()
+        for (index in INPUTS + COLUMNS until slots.size) {
+            val stack = slots[index].item
+            if (!isCombinable(stack)) {
+                continue
+            }
+            val group = groups.find { isSameKind(slots[it.first()].item, stack) }
+            if (group != null) group += index else groups += mutableListOf(index)
+        }
+
+        val changes = mutableMapOf<Int, ItemStack>()
+        for (group in groups) {
+            group.sortByDescending { remaining(slots[it].item) }
+            while (group.size > 1) {
+                val target = group.removeFirst()
+                var stack = slots[target].item.copy()
+                while (stack.isDamaged && group.isNotEmpty()) {
+                    // The largest one that fits wastes the least durability. If none fits, the smallest does.
+                    val room = stack.damageValue - stack.maxDamage * REPAIR_BONUS_PERCENT / 100
+                    val other = group.firstOrNull { remaining(slots[it].item) <= room } ?: group.last()
+                    upper.set(stack)
+                    lower.set(slots[other].item.copy())
+                    val combined = result.item.copy()
+                    upper.set(ItemStack.EMPTY)
+                    lower.set(ItemStack.EMPTY)
+                    if (combined.isEmpty) {
+                        break
+                    }
+                    group.remove(other)
+                    stack = combined
+                    changes[other] = ItemStack.EMPTY
+                    changes[target] = stack
+                }
+            }
+        }
+        return changes
+    }
+
+    private fun refresh(player: Player) {
         val stacks = (0 until INPUTS).map(inputs::getItem).filter(::isGrindable)
         val bases = stacks.map(::baseExperience)
         val status = if (stacks.isEmpty()) {
@@ -156,6 +215,15 @@ class BulkGrindMenu private constructor(
         buttons.setItem(ADD_BOWS, icon(Items.BOW, Component.literal(text.addBows)).withGlint())
         buttons.setItem(ADD_FISHING_RODS, icon(Items.FISHING_ROD, Component.literal(text.addFishingRods)).withGlint())
         buttons.setItem(GRIND, icon(Items.GRINDSTONE, Component.literal(text.grind), status))
+        val changes = planCombining(player)
+        val combineStatus = if (changes.isEmpty()) {
+            Component.literal(text.nothingToCombine).withStyle(ChatFormatting.GRAY)
+        } else {
+            Component.literal(text.combineSummary(changes.size, changes.values.count { !it.isEmpty }))
+                .withStyle(ChatFormatting.GREEN)
+        }
+        val combineNote = Component.literal(text.combineNote).withStyle(ChatFormatting.GRAY)
+        buttons.setItem(COMBINE, icon(Items.ANVIL, Component.literal(text.combine), combineStatus, combineNote))
         buttons.setItem(CLOSE, icon(Items.BARRIER, Component.literal(text.close)))
     }
 
@@ -181,6 +249,10 @@ class BulkGrindMenu private constructor(
         val empty: String,
         val close: String,
         private val summaryFormat: String,
+        val combine: String,
+        val nothingToCombine: String,
+        val combineNote: String,
+        private val combineFormat: String,
     ) {
         JAPANESE(
             "まとめてすりつぶす",
@@ -191,6 +263,10 @@ class BulkGrindMenu private constructor(
             "エンチャント付きのものを上に入れてください",
             "閉じる",
             "%d 個 → %d～%d XP",
+            "手持ちの傷んだ道具を同じ種類どうしで統合",
+            "統合できるものがありません",
+            "エンチャント付き・名前付きは対象外",
+            "%d 個 → %d 個",
         ),
         ENGLISH(
             "Bulk Grindstone",
@@ -201,10 +277,16 @@ class BulkGrindMenu private constructor(
             "Put enchanted items above",
             "Close",
             "%d items -> %d-%d XP",
+            "Combine Damaged Items of the Same Kind",
+            "Nothing to combine",
+            "Enchanted and named items are left alone",
+            "%d items -> %d items",
         ),
         ;
 
         fun summary(count: Int, min: Int, max: Int): String = summaryFormat.format(count, min, max)
+
+        fun combineSummary(before: Int, after: Int): String = combineFormat.format(before, after)
     }
 
     companion object {
@@ -215,9 +297,11 @@ class BulkGrindMenu private constructor(
         const val ADD_BOWS = 1
         const val ADD_FISHING_RODS = 2
         const val GRIND = 4
+        const val COMBINE = 6
         const val CLOSE = 8
 
         private const val GRINDSTONE_USED_EVENT = 1042
+        private const val REPAIR_BONUS_PERCENT = 5
 
         @JvmStatic
         fun open(player: ServerPlayer, pos: BlockPos) {
@@ -242,6 +326,20 @@ class BulkGrindMenu private constructor(
 
         /** Items that only carry curses give no experience, so they are not accepted. */
         fun isGrindable(stack: ItemStack): Boolean = baseExperience(stack) > 0
+
+        private fun isCombinable(stack: ItemStack): Boolean =
+            stack.isDamaged && !stack.isEnchanted && !stack.has(DataComponents.CUSTOM_NAME)
+
+        private fun remaining(stack: ItemStack): Int = stack.maxDamage - stack.damageValue
+
+        /** Everything but wear must match, so for example differently dyed armor is not combined. */
+        private fun isSameKind(first: ItemStack, second: ItemStack): Boolean =
+            ItemStack.isSameItemSameComponents(withoutWear(first), withoutWear(second))
+
+        private fun withoutWear(stack: ItemStack): ItemStack = stack.copy().also {
+            it.remove(DataComponents.DAMAGE)
+            it.remove(DataComponents.REPAIR_COST)
+        }
 
         /** Half of the summed enchantment costs, rounded up, exactly as the vanilla grindstone does. */
         private fun baseExperience(stack: ItemStack): Int {
