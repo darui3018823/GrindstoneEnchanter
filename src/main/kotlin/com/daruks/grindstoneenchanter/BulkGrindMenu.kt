@@ -19,6 +19,7 @@ import net.minecraft.world.inventory.ContainerLevelAccess
 import net.minecraft.world.inventory.GrindstoneMenu
 import net.minecraft.world.inventory.MenuType
 import net.minecraft.world.inventory.Slot
+import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.enchantment.EnchantmentHelper
@@ -56,7 +57,9 @@ class BulkGrindMenu private constructor(
             super.clicked(slot, button, input, player)
         } else if (input == ContainerInput.PICKUP && player is ServerPlayer) {
             when (slot - INPUTS) {
-                ADD_BOOKS -> addBooks(player)
+                ADD_BOOKS -> addAll(player, Items.ENCHANTED_BOOK)
+                ADD_BOWS -> addAll(player, Items.BOW)
+                ADD_FISHING_RODS -> addAll(player, Items.FISHING_ROD)
                 GRIND -> grind(player)
                 CLOSE -> GrindstoneBookExtraction.afterCurrentPacket(player) {
                     if (player.containerMenu === this) {
@@ -96,9 +99,10 @@ class BulkGrindMenu private constructor(
         clearContainer(player, inputs)
     }
 
-    private fun addBooks(player: Player) {
+    /** Unenchanted ones stay behind, because [quickMoveStack] refuses them. */
+    private fun addAll(player: Player, item: Item) {
         for (index in INPUTS + COLUMNS until slots.size) {
-            if (slots[index].item.`is`(Items.ENCHANTED_BOOK)) {
+            if (slots[index].item.`is`(item)) {
                 quickMoveStack(player, index)
             }
         }
@@ -149,6 +153,8 @@ class BulkGrindMenu private constructor(
                 .withStyle(ChatFormatting.GREEN)
         }
         buttons.setItem(ADD_BOOKS, icon(Items.ENCHANTED_BOOK, Component.literal(text.addBooks)))
+        buttons.setItem(ADD_BOWS, icon(Items.BOW, Component.literal(text.addBows)))
+        buttons.setItem(ADD_FISHING_RODS, icon(Items.FISHING_ROD, Component.literal(text.addFishingRods)))
         buttons.setItem(GRIND, icon(Items.GRINDSTONE, Component.literal(text.grind), status))
         buttons.setItem(CLOSE, icon(Items.BARRIER, Component.literal(text.close)))
     }
@@ -169,6 +175,8 @@ class BulkGrindMenu private constructor(
     private enum class Text(
         val title: String,
         val addBooks: String,
+        val addBows: String,
+        val addFishingRods: String,
         val grind: String,
         val empty: String,
         val close: String,
@@ -177,6 +185,8 @@ class BulkGrindMenu private constructor(
         JAPANESE(
             "まとめてすりつぶす",
             "手持ちのエンチャント本をすべて入れる",
+            "手持ちのエンチャント付きの弓をすべて入れる",
+            "手持ちのエンチャント付きの釣り竿をすべて入れる",
             "まとめてすりつぶす",
             "エンチャント付きのものを上に入れてください",
             "閉じる",
@@ -185,6 +195,8 @@ class BulkGrindMenu private constructor(
         ENGLISH(
             "Bulk Grindstone",
             "Add All Enchanted Books",
+            "Add All Enchanted Bows",
+            "Add All Enchanted Fishing Rods",
             "Grind Everything",
             "Put enchanted items above",
             "Close",
@@ -200,6 +212,8 @@ class BulkGrindMenu private constructor(
         const val ROWS = 6
         const val INPUTS = (ROWS - 1) * COLUMNS
         const val ADD_BOOKS = 0
+        const val ADD_BOWS = 1
+        const val ADD_FISHING_RODS = 2
         const val GRIND = 4
         const val CLOSE = 8
 
