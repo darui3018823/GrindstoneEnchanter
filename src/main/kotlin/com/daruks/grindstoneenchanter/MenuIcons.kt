@@ -15,5 +15,8 @@ internal fun icon(item: Item, name: Component, vararg lore: Component): ItemStac
     return stack
 }
 
+/** Makes a button shimmer like an enchanted item. */
+internal fun ItemStack.withGlint(): ItemStack = apply { set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true) }
+
 /** Text is chosen on the server, because vanilla clients do not have this mod's language files. */
 internal fun usesJapanese(player: ServerPlayer): Boolean = player.clientInformation().language().startsWith("ja")

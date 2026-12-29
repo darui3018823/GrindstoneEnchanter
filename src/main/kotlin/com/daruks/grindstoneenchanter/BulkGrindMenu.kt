@@ -153,8 +153,8 @@ class BulkGrindMenu private constructor(
                 .withStyle(ChatFormatting.GREEN)
         }
         buttons.setItem(ADD_BOOKS, icon(Items.ENCHANTED_BOOK, Component.literal(text.addBooks)))
-        buttons.setItem(ADD_BOWS, icon(Items.BOW, Component.literal(text.addBows)))
-        buttons.setItem(ADD_FISHING_RODS, icon(Items.FISHING_ROD, Component.literal(text.addFishingRods)))
+        buttons.setItem(ADD_BOWS, icon(Items.BOW, Component.literal(text.addBows)).withGlint())
+        buttons.setItem(ADD_FISHING_RODS, icon(Items.FISHING_ROD, Component.literal(text.addFishingRods)).withGlint())
         buttons.setItem(GRIND, icon(Items.GRINDSTONE, Component.literal(text.grind), status))
         buttons.setItem(CLOSE, icon(Items.BARRIER, Component.literal(text.close)))
     }

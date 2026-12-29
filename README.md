@@ -52,7 +52,7 @@ $env:JAVA_HOME = $env:JAVA25_HOME
 ./gradlew.bat build -Pminecraft_version=26.4.1 -Pminecraft_dependency='~26.4'
 ```
 
-生成物は`build/libs/grindstone-enchanter-26.3.0.4.jar`のように、`{MCMajor}.{MCMinor}.{MCPatch}.{BuildNum}`形式のバージョンが付いた名前になります（規則は`CLAUDE.md`参照）。サーバーの`mods`フォルダへ、Fabric Language Kotlinと一緒に入れてください。
+生成物は`build/libs/grindstone-enchanter-26.3.0.5.jar`のように、`{MCMajor}.{MCMinor}.{MCPatch}.{BuildNum}`形式のバージョンが付いた名前になります（規則は`CLAUDE.md`参照）。サーバーの`mods`フォルダへ、Fabric Language Kotlinと一緒に入れてください。
 
 ### 既定を26.4.1へ移すとき
 
