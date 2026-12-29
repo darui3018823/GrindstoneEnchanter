@@ -25,7 +25,7 @@ Minecraft Java Edition 26.3 / 26.4.1向けのFabric Mod（Kotlin）です。サ�
 
 ### まとめてすりつぶして経験値にする
 
-両手を空にして**スニークしながら砥石を右クリック**すると、最大45個を一度に処理できる画面が開きます。
+**スニークしながら砥石を右クリック**すると、最大45個を一度に処理できる画面が開きます。手に何を持っていても開き、持っているものは使われません。そのため、スニークしながら砥石の面にブロックを置くことはできません（隣のブロックの面には置けます）。
 
 1. エンチャント付きのアイテムや本を上の5段に入れる（Shift+クリック可）。左下のボタンで、手持ちのエンチャント本をすべて入れられます
 2. 中央の砥石ボタンを押す
@@ -52,7 +52,7 @@ $env:JAVA_HOME = $env:JAVA25_HOME
 ./gradlew.bat build -Pminecraft_version=26.4.1 -Pminecraft_dependency='~26.4'
 ```
 
-生成物は`build/libs/grindstone-enchanter-26.3.0.2.jar`のように、`{MCMajor}.{MCMinor}.{MCPatch}.{BuildNum}`形式のバージョンが付いた名前になります（規則は`CLAUDE.md`参照）。サーバーの`mods`フォルダへ、Fabric Language Kotlinと一緒に入れてください。
+生成物は`build/libs/grindstone-enchanter-26.3.0.3.jar`のように、`{MCMajor}.{MCMinor}.{MCPatch}.{BuildNum}`形式のバージョンが付いた名前になります（規則は`CLAUDE.md`参照）。サーバーの`mods`フォルダへ、Fabric Language Kotlinと一緒に入れてください。
 
 ### 既定を26.4.1へ移すとき
 
