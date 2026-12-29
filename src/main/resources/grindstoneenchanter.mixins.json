@@ -7,6 +7,10 @@
     "GrindstoneMenuMixin",
     "ServerPlayerGameModeMixin"
   ],
+  "client": [
+    "client.ClientPacketListenerMixin",
+    "client.MultiPlayerGameModeMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

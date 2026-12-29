@@ -14,6 +14,7 @@ import net.minecraft.world.SimpleMenuProvider
 import net.minecraft.world.entity.ExperienceOrb
 import net.minecraft.world.entity.player.Inventory
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.inventory.AbstractContainerMenu
 import net.minecraft.world.inventory.ChestMenu
 import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.inventory.ContainerLevelAccess
@@ -23,6 +24,7 @@ import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import net.minecraft.world.item.component.CustomData
 import net.minecraft.world.item.enchantment.EnchantmentHelper
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.Vec3
@@ -42,6 +44,9 @@ class BulkGrindMenu private constructor(
     private val text: Text,
 ) : ChestMenu(MenuType.GENERIC_9x6, id, inventory, CompoundContainer(inputs, buttons), ROWS) {
     private val access = ContainerLevelAccess.create(level, pos)
+
+    /** Bit n is set when the player's n-th slot in this screen is locked. Only clients with ItemLocks send this. */
+    private var lockedSlots = 0L
 
     init {
         for (index in 0 until INPUTS) {
@@ -73,6 +78,20 @@ class BulkGrindMenu private constructor(
         refresh(player)
     }
 
+    /** Receives what [encodeLocks] made. */
+    override fun clickMenuButton(player: Player, id: Int): Boolean {
+        val shift = when (id ushr LOCK_BITS) {
+            0 -> 0
+            1 -> LOCK_BITS
+            else -> return false
+        }
+        lockedSlots = lockedSlots and (LOCK_MASK shl shift).inv() or ((id.toLong() and LOCK_MASK) shl shift)
+        refresh(player)
+        return true
+    }
+
+    private fun isLocked(slot: Int): Boolean = lockedSlots ushr (slot - FIRST_PLAYER_SLOT) and 1L != 0L
+
     override fun quickMoveStack(player: Player, slot: Int): ItemStack {
         val from = slots.getOrNull(slot) ?: return ItemStack.EMPTY
         if (!from.hasItem() || slot in INPUTS until INPUTS + COLUMNS) {
@@ -103,8 +122,8 @@ class BulkGrindMenu private constructor(
 
     /** Unenchanted ones stay behind, because [quickMoveStack] refuses them. */
     private fun addAll(player: Player, item: Item) {
-        for (index in INPUTS + COLUMNS until slots.size) {
-            if (slots[index].item.`is`(item)) {
+        for (index in FIRST_PLAYER_SLOT until slots.size) {
+            if (!isLocked(index) && slots[index].item.`is`(item)) {
                 quickMoveStack(player, index)
             }
         }
@@ -164,9 +183,9 @@ class BulkGrindMenu private constructor(
         val result = grindstone.getSlot(GrindstoneBookExtraction.RESULT_SLOT)
 
         val groups = mutableListOf<MutableList<Int>>()
-        for (index in INPUTS + COLUMNS until slots.size) {
+        for (index in FIRST_PLAYER_SLOT until slots.size) {
             val stack = slots[index].item
-            if (!isCombinable(stack)) {
+            if (isLocked(index) || !isCombinable(stack)) {
                 continue
             }
             val group = groups.find { isSameKind(slots[it.first()].item, stack) }
@@ -214,7 +233,9 @@ class BulkGrindMenu private constructor(
         buttons.setItem(ADD_BOOKS, icon(Items.ENCHANTED_BOOK, Component.literal(text.addBooks)))
         buttons.setItem(ADD_BOWS, icon(Items.BOW, Component.literal(text.addBows)).withGlint())
         buttons.setItem(ADD_FISHING_RODS, icon(Items.FISHING_ROD, Component.literal(text.addFishingRods)).withGlint())
-        buttons.setItem(GRIND, icon(Items.GRINDSTONE, Component.literal(text.grind), status))
+        val grind = icon(Items.GRINDSTONE, Component.literal(text.grind), status)
+        CustomData.update(DataComponents.CUSTOM_DATA, grind) { it.putBoolean(SCREEN_MARKER, true) }
+        buttons.setItem(GRIND, grind)
         val changes = planCombining(player)
         val combineStatus = if (changes.isEmpty()) {
             Component.literal(text.nothingToCombine).withStyle(ChatFormatting.GRAY)
@@ -300,6 +321,13 @@ class BulkGrindMenu private constructor(
         const val COMBINE = 6
         const val CLOSE = 8
 
+        const val FIRST_PLAYER_SLOT = INPUTS + COLUMNS
+        const val PLAYER_SLOTS = 36
+
+        private const val SCREEN_MARKER = "grindstoneenchanter:bulk_grind"
+        private const val LOCK_BITS = PLAYER_SLOTS / 2
+        private const val LOCK_MASK = (1L shl LOCK_BITS) - 1
+
         private const val GRINDSTONE_USED_EVENT = 1042
         private const val REPAIR_BONUS_PERCENT = 5
 
@@ -323,6 +351,19 @@ class BulkGrindMenu private constructor(
                 ),
             )
         }
+
+        /** Whether a client's plain chest screen is showing this menu. */
+        @JvmStatic
+        fun isBulkGrindScreen(menu: AbstractContainerMenu): Boolean =
+            menu is ChestMenu && menu.slots.size == FIRST_PLAYER_SLOT + PLAYER_SLOTS &&
+                menu.getSlot(INPUTS + GRIND).item.get(DataComponents.CUSTOM_DATA)?.copyTag()?.contains(SCREEN_MARKER) == true
+
+        /** Splits the locked slots over two menu button ids, since one id is an Int. */
+        @JvmStatic
+        fun encodeLocks(locked: Long): IntArray = intArrayOf(
+            (locked and LOCK_MASK).toInt(),
+            (1 shl LOCK_BITS) or (locked ushr LOCK_BITS and LOCK_MASK).toInt(),
+        )
 
         /** Items that only carry curses give no experience, so they are not accepted. */
         fun isGrindable(stack: ItemStack): Boolean = baseExperience(stack) > 0
